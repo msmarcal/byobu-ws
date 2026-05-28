@@ -41,8 +41,8 @@ ssh user@remote bash byobu-ws.sh mysession  # custom session name
 Pass a session name as the first argument, or omit it to use the default (`msmarcal`):
 
 ```bash
-bash byobu-ws.sh           # session: msmarcal
-bash byobu-ws.sh mysession # session: mysession
+./byobu-ws.sh           # session: msmarcal
+./byobu-ws.sh mysession # session: mysession
 ```
 
 The script is idempotent — it tears down any existing session with the
