@@ -21,33 +21,33 @@ set -e
 # ---------------------------------------------------------------------------
 # Session name
 # ---------------------------------------------------------------------------
-SESSION=msmarcal
+SESSION="${1:-msmarcal}"
 
 # ---------------------------------------------------------------------------
-# 0. Install kitty-terminfo so the "xterm-kitty" TERM is recognized — but only
-#    if it isn't already present, to avoid a needless apt call on every run.
-#
-#    dpkg-query checks the package state directly: -W prints a line only if the
-#    package is known, and -f exposes its install Status. We treat "install ok
-#    installed" as already-present and skip; anything else triggers the install.
+# 0. Install kitty-terminfo only when the connecting terminal is Kitty.
+#    Kitty propagates TERM=xterm-kitty over SSH, so we gate the install on
+#    that value. dpkg-query checks the package state directly: -W prints a
+#    line only if the package is known, and -f exposes its install Status.
+#    We treat "install ok installed" as already-present and skip; anything
+#    else triggers the install.
 # ---------------------------------------------------------------------------
-if dpkg-query -W -f='${Status}' kitty-terminfo 2>/dev/null | grep -q "install ok installed"; then
-  echo "kitty-terminfo already installed; skipping."
+if [[ "$TERM" == "xterm-kitty" ]]; then
+  if dpkg-query -W -f='${Status}' kitty-terminfo 2>/dev/null | grep -q "install ok installed"; then
+    echo "kitty-terminfo already installed; skipping."
+  else
+    echo "Installing kitty-terminfo..."
+    sudo apt install -y kitty-terminfo
+  fi
+
+  # Make the current shell resolve the terminal WITHOUT a reconnect.
+  # `tput init` forces an immediate re-resolution of $TERM against the
+  # now-updated database. If xterm-kitty still isn't resolvable for any
+  # reason, fall back to a TERM every system has rather than emit garbage.
+  export TERM=xterm-kitty
+  tput init 2>/dev/null || export TERM=xterm-256color
 else
-  echo "Installing kitty-terminfo..."
-  sudo apt install -y kitty-terminfo
+  echo "Not running under Kitty; skipping kitty-terminfo."
 fi
-
-# ---------------------------------------------------------------------------
-# 0a. Make the current shell resolve the terminal WITHOUT a reconnect.
-#
-#     `tput init` forces an immediate re-resolution of $TERM against the
-#     now-updated database. If xterm-kitty still isn't resolvable for any
-#     reason, fall back to a TERM every system has rather than emit garbage.
-# ---------------------------------------------------------------------------
-export TERM=xterm-kitty
-tput init 2>/dev/null || export TERM=xterm-256color
-
 # ---------------------------------------------------------------------------
 # 1. Force Ctrl-a as the byobu escape key (screen-style) with no interactive
 #    prompt, and select tmux as the backend.
@@ -60,7 +60,7 @@ byobu-select-backend tmux
 # 2. Tear down any pre-existing session so we always start from a clean state.
 #    Errors are swallowed because on a fresh machine nothing exists to kill.
 # ---------------------------------------------------------------------------
-byobu kill-session -t ${SESSION} 2>/dev/null || true
+byobu kill-session -t "${SESSION}" 2>/dev/null || true
 pkill -f "screen.*${SESSION}" 2>/dev/null || true
 
 # ---------------------------------------------------------------------------
@@ -85,27 +85,31 @@ source "${PROMPT_FILE}" 2>/dev/null || true
 # ---------------------------------------------------------------------------
 # 4. Set the default terminal for the tmux/byobu config.
 # ---------------------------------------------------------------------------
-echo 'set -g default-terminal "xterm-kitty"' >~/.byobu/.tmux.conf
+if [[ "$TERM" == "xterm-kitty" ]]; then
+  echo 'set -g default-terminal "xterm-kitty"' >~/.byobu/.tmux.conf
+else
+  echo 'set -g default-terminal "xterm-256color"' >~/.byobu/.tmux.conf
+fi
 
 # ---------------------------------------------------------------------------
 # 5. Build the session and its windows.
 # ---------------------------------------------------------------------------
-byobu new-session -d -s ${SESSION} -n deploy
-byobu new-window -t ${SESSION}:1 -n editing
-byobu new-window -t ${SESSION}:2 -n debug
-byobu new-window -t ${SESSION}:3 -n infras
-byobu new-window -t ${SESSION}:4 -n scratch
+byobu new-session -d -s "${SESSION}" -n deploy
+byobu new-window -t "${SESSION}":1 -n editing
+byobu new-window -t "${SESSION}":2 -n debug
+byobu new-window -t "${SESSION}":3 -n infras
+byobu new-window -t "${SESSION}":4 -n scratch
 
 # ---------------------------------------------------------------------------
 # 6. Split window 3 ("infras") into three evenly-stacked vertical panes.
 #    The ";" tokens chain tmux commands in a single invocation.
 # ---------------------------------------------------------------------------
-byobu split-window -t ${SESSION}:3 ";" \
-  split-window -t ${SESSION}:3 ";" \
-  select-layout -t ${SESSION}:3 even-vertical
+byobu split-window -t "${SESSION}":3 ";" \
+  split-window -t "${SESSION}":3 ";" \
+  select-layout -t "${SESSION}":3 even-vertical
 
 # ---------------------------------------------------------------------------
 # 7. Focus the first window and attach.
 # ---------------------------------------------------------------------------
-byobu select-window -t ${SESSION}:0
-byobu attach-session -t ${SESSION}
+byobu select-window -t "${SESSION}":0
+byobu attach-session -t "${SESSION}"
