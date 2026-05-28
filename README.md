@@ -1,7 +1,7 @@
 # Byobu Workspace
 
 A self-contained script that provisions a reproducible byobu/tmux workspace
-on any Ubuntu/Debian host. Copy it over SSH and run — it handles terminal
+on any Ubuntu host. Copy it over SSH and run — it handles terminal
 setup, keybindings, prompt cleanup, and a fixed window/pane layout.
 
 ## Quick start
