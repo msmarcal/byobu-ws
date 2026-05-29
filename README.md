@@ -8,8 +8,10 @@ setup, keybindings, prompt cleanup, and a fixed window/pane layout.
 
 ```bash
 scp byobu-ws.sh user@remote:~
-ssh user@remote bash byobu-ws.sh            # uses default session name "msmarcal"
-ssh user@remote bash byobu-ws.sh mysession  # custom session name
+ssh user@remote
+
+./byobu-ws.sh            # uses default session name "msmarcal"
+./byobu-ws.sh mysession  # custom session name
 ```
 
 ## What it does
