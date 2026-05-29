@@ -16,7 +16,7 @@ ssh user@remote
 
 ## What it does
 
-1. **Kitty terminal support** — detects `TERM=xterm-kitty` and installs
+1. **[Kitty](https://sw.kovidgoyal.net/kitty/) ❤️ terminal support** — detects `TERM=xterm-kitty` and installs
    `kitty-terminfo` automatically; falls back to `xterm-256color` otherwise.
 2. **Keybindings** — sets Ctrl-a as the escape key (screen-style) and
    selects tmux as the byobu backend.
